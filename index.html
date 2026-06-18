@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Velocity - 3-Lane Dodge & LED Pulse Link</title>
+    <link rel="stylesheet" href="style.css?v=2">
+    <!-- Nhập các font chữ hiện đại từ Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1 class="logo-text">NEON <span class="logo-accent">VELOCITY</span></h1>
+            <p class="tagline">Trò chơi 3 làn đường né tránh chướng ngại vật & nháy LED khi chuyển làn</p>
+        </header>
+
+        <div class="main-layout">
+            <!-- Cột trái: Quản lý thiết bị, thông số xe, cấu hình, hướng dẫn -->
+            <aside class="sidebar">
+                <!-- Thẻ Kết nối Serial -->
+                <div class="card connection-card">
+                    <div class="card-header">
+                        <h2>KẾT NỐI PHẦN CỨNG</h2>
+                        <div class="status-badge">
+                            <span id="status-indicator" class="status-dot disconnected"></span>
+                            <span id="status-text">Đang ngắt kết nối</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <button id="btn-connect" class="btn btn-primary glow-btn">KẾT NỐI RP2040</button>
+                        <div class="connection-info">
+                            <p><strong>Cổng kết nối:</strong> USB Serial (115200 baud)</p>
+                            <p><strong>Cấu hình LED:</strong> GP15 (Bánh trái) & GP16 (Bánh phải)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thẻ Cấu hình trò chơi (Điều chỉnh thời gian xuất hiện) -->
+                <div class="card config-card">
+                    <h2>CẤU HÌNH TRÒ CHƠI</h2>
+                    <div class="card-body" style="padding: 15px 20px;">
+                        <div class="config-row" style="display: flex; flex-direction: column; gap: 8px;">
+                            <label for="input-spawn-interval" class="led-label" style="font-size: 0.85rem;">THỜI GIAN MŨI TÊN XUẤT HIỆN (MS)</label>
+                            <input type="number" id="input-spawn-interval" value="1500" min="200" max="5000" step="100" 
+                                   style="background-color: var(--bg-input); border: 1px solid var(--border-color); color: var(--cyan); font-family: var(--font-mono); font-size: 1.2rem; padding: 10px; border-radius: var(--radius-sm); width: 100%; outline: none; text-align: center;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thẻ Chỉ số hoạt động -->
+                <div class="card stats-card">
+                    <h2>THÔNG SỐ HOẠT ĐỘNG</h2>
+                    <div class="stats-body">
+                        <!-- Hiển thị trực quan độ sáng của 2 đèn LED dạng cột tiến trình (Int) -->
+                        <div class="led-brightness-display">
+                            <div class="led-bar-container">
+                                <span class="led-label">ĐÈN TRÁI GP15 (KHI ẤN A)</span>
+                                <div class="progress-bar-bg">
+                                    <div id="left-led-fill" class="progress-bar-fill fill-cyan" style="width: 0%"></div>
+                                </div>
+                                <span id="left-led-val" class="digital-text text-cyan led-percent">0%</span>
+                            </div>
+                            <div class="led-bar-container" style="margin-top: 15px;">
+                                <span class="led-label">ĐÈN PHẢI GP16 (KHI ẤN S)</span>
+                                <div class="progress-bar-bg">
+                                    <div id="right-led-fill" class="progress-bar-fill fill-pink" style="width: 0%"></div>
+                                </div>
+                                <span id="right-led-val" class="digital-text text-pink led-percent">0%</span>
+                            </div>
+                        </div>
+
+                        <div class="metrics-grid" style="margin-top: 20px;">
+                            <div class="metric-item" style="grid-column: span 3; display: flex; justify-content: space-between; align-items: center; padding: 10px 15px;">
+                                <span class="label" style="margin-bottom: 0;">RPM BÁNH XE ẢO</span>
+                                <span id="rpm-value" class="value digital-text text-purple" style="font-size: 1.5rem; line-height: 1;">0</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="label">TỐC ĐỘ MŨI TÊN</span>
+                                <span id="arrow-speed-val" class="value digital-text text-cyan">200</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="label">ĐIỂM SỐ</span>
+                                <span id="score-val" class="value digital-text text-purple">0</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="label">KỶ LỤC</span>
+                                <span id="high-score-val" class="value digital-text text-gold">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thẻ Hướng dẫn điều khiển -->
+                <div class="card instruction-card">
+                    <h2>HƯỚNG DẪN</h2>
+                    <div class="instruction-body">
+                        <div class="instruction-row">
+                            <span class="control-key">A</span>
+                            <span class="control-desc">Chuyển LÊN làn trên (LED GP15 nháy)</span>
+                        </div>
+                        <div class="instruction-row">
+                            <span class="control-key">S</span>
+                            <span class="control-desc">Chuyển XUỐNG làn dưới (LED GP16 nháy)</span>
+                        </div>
+                        <div class="instruction-row">
+                            <span class="control-key">Giữ Space</span>
+                            <span class="control-desc">Tăng tốc độ di chuyển của MŨI TÊN</span>
+                        </div>
+                        <div class="instruction-row">
+                            <span class="control-desc" style="color: var(--cyan); font-weight: bold;">Né tránh mũi tên bay dọc theo làn đường!</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Cột phải: Khu vực chơi game chính và nút chạm điều khiển -->
+            <main class="game-area">
+                <div class="canvas-container">
+                    <canvas id="gameCanvas" width="800" height="400"></canvas>
+                    
+                    <!-- Màn hình chờ bắt đầu chơi -->
+                    <div id="start-screen" class="overlay">
+                        <div class="overlay-panel">
+                            <h2 class="neon-title text-cyan">NEON VELOCITY</h2>
+                            <p class="overlay-desc">Di chuyển xe giữa 3 làn đường. Nhấn phím A để lên làn trên, S để xuống làn dưới để tránh mũi tên. Giữ Space để đẩy nhanh tốc độ các mũi tên!</p>
+                            <button id="btn-start-game" class="btn btn-accent btn-lg glow-btn-accent">BẮT ĐẦU CHƠI</button>
+                        </div>
+                    </div>
+
+                    <!-- Màn hình kết thúc trò chơi (Game Over) -->
+                    <div id="game-over-screen" class="overlay hidden">
+                        <div class="overlay-panel">
+                            <h2 class="neon-title text-red">GAME OVER</h2>
+                            <p class="overlay-desc">Xe của bạn đã va chạm với mũi tên năng lượng!</p>
+                            <div class="final-score-box">
+                                <span>ĐIỂM ĐẠT ĐƯỢC</span>
+                                <span id="final-score-val" class="digital-text text-pink">0</span>
+                            </div>
+                            <button id="btn-restart" class="btn btn-accent btn-lg glow-btn-accent">CHƠI LẠI</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng điều khiển cảm ứng dành cho màn hình cảm ứng hoặc chuột -->
+                <div class="touch-control-bar">
+                    <button id="btn-move-left" class="btn btn-secondary glow-btn" style="flex: 1; padding: 18px 0; font-size: 1.2rem;">
+                        ▲ LÊN LÀN (A)
+                    </button>
+                    <button id="btn-move-right" class="btn btn-secondary glow-btn" style="flex: 1; padding: 18px 0; font-size: 1.2rem;">
+                        ▼ XUỐNG LÀN (S)
+                    </button>
+                    <button id="btn-accelerate" class="btn btn-action glow-btn-action" style="flex: 1.5; padding: 18px 0; font-size: 1.2rem;">
+                        TĂNG TỐC MŨI TÊN (Giữ Space)
+                    </button>
+                </div>
+            </main>
+        </div>
+
+        <footer>
+            <p>Phát triển bởi Antigravity System &bull; Giao tiếp thời gian thực qua Web Serial API</p>
+        </footer>
+    </div>
+    <script src="game.js?v=2"></script>
+</body>
+</html>
